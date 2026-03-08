@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Luke's Swim Data</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Bebas+Neue&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg:#0a0a0a; --c1:#111; --c2:#1a1a1a; --c3:#222;
+  --border:rgba(255,255,255,0.08);
+  --a:#e8ff47; --a2:rgba(232,255,71,0.12); --a3:rgba(232,255,71,0.06);
+  --g:#39ff90; --g2:rgba(57,255,144,0.1); --r:#ff4d4d; --r2:rgba(255,77,77,0.1);
+  --gold:#ffc542; --t:#f5f5f5; --t2:#888; --t3:#444;
+}
+html { }
+body { background:var(--bg); color:var(--t); font-family:'Inter',sans-serif; font-size:14px; line-height:1.5; min-height:100vh; }
+
+/* HERO */
+.hero { background:var(--c1); border-bottom:1px solid var(--border); overflow:hidden; }
+.hero-inner { max-width:1200px; margin:0 auto; padding:48px 40px 0; display:grid; grid-template-columns:1fr auto; gap:40px; align-items:end; }
+.hero-eyebrow { font-size:11px; font-weight:600; letter-spacing:3px; text-transform:uppercase; color:var(--t3); margin-bottom:12px; }
+.hero-name { font-family:'Bebas Neue',sans-serif; font-size:clamp(56px,9vw,112px); line-height:0.9; letter-spacing:-1px; }
+.hero-name span { color:var(--a); }
+.hero-sub { font-size:13px; color:var(--t2); margin-top:16px; }
+.hero-stats { display:flex; align-items:flex-end; }
+.hs { padding:20px 28px; border-left:1px solid var(--border); display:flex; flex-direction:column; justify-content:flex-end; }
+.hs-n { font-family:'Bebas Neue',sans-serif; font-size:52px; line-height:1; }
+.hs-l { font-size:10px; color:var(--t3); text-transform:uppercase; letter-spacing:1.5px; margin-top:4px; }
+.hero-bar { height:3px; background:linear-gradient(90deg,var(--a),transparent); margin-top:32px; }
+
+/* NAV PILL */
+.nav-pill { position:fixed; bottom:28px; left:50%; transform:translateX(-50%); background:rgba(17,17,17,0.95); border:1px solid var(--border); backdrop-filter:blur(20px); border-radius:100px; padding:5px 6px; display:flex; gap:2px; z-index:200; box-shadow:0 8px 40px rgba(0,0,0,0.5); }
+.npb { color:var(--t3); background:transparent; border:none; font-family:'Inter',sans-serif; font-size:12px; font-weight:600; letter-spacing:0.3px; padding:7px 14px; border-radius:100px; transition:all 0.15s; white-space:nowrap; cursor:pointer; }
+.npb:hover { color:var(--t); background:var(--c3); }
+.npb.active { color:#000; background:var(--a); }
+
+/* PAGE */
+.page { max-width:1200px; margin:0 auto; padding:48px 40px 120px; }
+.section { margin-bottom:64px; display:none; }
+.section.active { display:block; }
+.sec-head { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:24px; gap:16px; }
+.sec-head h2 { font-family:'Bebas Neue',sans-serif; font-size:32px; letter-spacing:0.5px; }
+.sec-head small { font-size:11px; color:var(--t3); text-transform:uppercase; letter-spacing:1px; font-weight:600; }
+
+/* BENTO */
+.bento { display:grid; grid-template-columns:repeat(12,1fr); gap:12px; }
+.bc { background:var(--c1); border:1px solid var(--border); border-radius:16px; padding:24px; transition:border-color 0.2s; }
+.bc:hover { border-color:rgba(255,255,255,0.14); }
+.c3 { grid-column:span 3; } .c4 { grid-column:span 4; } .c5 { grid-column:span 5; }
+.c6 { grid-column:span 6; } .c7 { grid-column:span 7; } .c8 { grid-column:span 8; } .c12 { grid-column:span 12; }
+.spotlight { background:var(--a); border:none; border-radius:16px; padding:24px; display:flex; flex-direction:column; justify-content:flex-end; }
+.spotlight .blabel { color:rgba(0,0,0,0.45); }
+.spotlight .bnum { color:#000; font-size:48px; }
+.spotlight .bsub { color:rgba(0,0,0,0.5); }
+.blabel { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:2px; color:var(--t3); margin-bottom:8px; }
+.bnum { font-family:'Bebas Neue',sans-serif; font-size:60px; line-height:1; margin-bottom:4px; }
+.bnum.a { color:var(--a); } .bnum.g { color:var(--g); } .bnum.gold { color:var(--gold); }
+.bsub { font-size:12px; color:var(--t3); }
+
+/* INSIGHT */
+.ins-list { display:flex; flex-direction:column; gap:14px; }
+.ins { display:flex; gap:12px; align-items:flex-start; }
+.ins-dot { width:6px; height:6px; border-radius:50%; background:var(--a); flex-shrink:0; margin-top:7px; }
+.ins-dot.g { background:var(--g); } .ins-dot.gold { background:var(--gold); }
+.ins-text { font-size:13px; line-height:1.6; color:var(--t2); }
+.ins-text strong { color:var(--t); font-weight:600; }
+
+/* STROKE FILTER */
+.sf { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:20px; }
+.sfb { padding:5px 14px; border-radius:100px; border:1px solid var(--border); background:transparent; color:var(--t3); font-family:'Inter',sans-serif; font-size:12px; font-weight:600; cursor:pointer; transition:all 0.15s; }
+.sfb.active { background:var(--a); border-color:var(--a); color:#000; }
+.sfb:hover:not(.active) { border-color:rgba(255,255,255,0.2); color:var(--t); }
+
+/* TIMES TABLE */
+.ttbl { width:100%; border-collapse:collapse; }
+.ttbl thead th { text-align:left; padding:12px 20px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:1.5px; color:var(--t3); background:var(--c2); }
+.ttbl tbody tr { border-bottom:1px solid var(--border); transition:background 0.1s; }
+.ttbl tbody tr:hover { background:var(--c2); }
+.ttbl tbody td { padding:13px 20px; }
+.ta { font-family:'JetBrains Mono',monospace; font-weight:700; color:var(--a); font-size:15px; }
+.tbadge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:10px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; }
+.tbadge.scy { background:var(--a2); color:var(--a); }
+.tbadge.lcm { background:var(--g2); color:var(--g); }
+
+/* MEETS */
+.meet-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:12px; }
+.mt { background:var(--c1); border:1px solid var(--border); border-radius:16px; overflow:hidden; transition:border-color 0.15s; }
+.mt:hover { border-color:rgba(255,255,255,0.14); }
+.mt-head { padding:18px 20px 14px; cursor:pointer; user-select:none; }
+.mt-name { font-weight:700; font-size:14px; line-height:1.3; }
+.mt-meta { font-size:11px; color:var(--t3); margin-top:3px; }
+.mt-pills { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; align-items:center; }
+.mtp { font-size:10px; font-weight:700; padding:3px 9px; border-radius:20px; }
+.mtp.e { background:var(--a2); color:var(--a); }
+.mtp.d { background:var(--g2); color:var(--g); }
+.mtp.w { background:rgba(255,197,66,0.1); color:var(--gold); }
+.mt-chevron { color:var(--t3); font-size:12px; margin-left:auto; transition:transform 0.2s; }
+.mt.open .mt-chevron { transform:rotate(180deg); }
+.mt-body { display:none; border-top:1px solid var(--border); }
+.mt.open .mt-body { display:block; }
+.mt-tbl { width:100%; border-collapse:collapse; }
+.mt-tbl thead th { font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:1.5px; color:var(--t3); text-align:left; padding:8px 20px; background:var(--c2); }
+.mt-tbl tbody td { padding:10px 20px; font-size:13px; border-top:1px solid var(--border); }
+.drop { color:var(--g); font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:600; }
+.bump { color:var(--r); font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:600; }
+.neutral { color:var(--t3); font-size:13px; }
+.p1 { color:var(--gold); font-weight:800; } .p2 { color:var(--t2); font-weight:700; } .px { color:var(--t3); }
+
+/* CHARTS */
+.csel { background:var(--c2); border:1px solid var(--border); border-radius:8px; color:var(--t); font-family:'Inter',sans-serif; font-size:13px; padding:8px 12px; outline:none; cursor:pointer; }
+.csel option { background:#1a1a1a; }
+.chw { position:relative; height:240px; }
+.chw-sm { position:relative; height:180px; }
+
+/* PROGRESS */
+.prog-list { display:flex; flex-direction:column; gap:16px; }
+.prog-top { display:flex; justify-content:space-between; margin-bottom:7px; font-size:12px; color:var(--t2); }
+.prog-top span:last-child { font-family:'JetBrains Mono',monospace; color:var(--a); font-weight:700; }
+.prog-track { background:var(--c3); border-radius:4px; height:4px; }
+.prog-fill { height:100%; border-radius:4px; background:var(--a); transition:width 1.2s ease; }
+
+/* ADD SECTION */
+.add-tabs { display:flex; gap:2px; background:var(--c2); border-radius:10px; padding:3px; width:fit-content; margin-bottom:24px; }
+.add-tab { padding:8px 18px; border-radius:8px; border:none; background:transparent; color:var(--t3); font-family:'Inter',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:all 0.15s; }
+.add-tab.active { background:var(--c1); color:var(--t); border:1px solid var(--border); }
+.add-form { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:12px; margin-bottom:16px; }
+.fl { display:flex; flex-direction:column; gap:5px; }
+.flabel { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:1.5px; color:var(--t3); }
+.fi { background:var(--c2); border:1px solid var(--border); border-radius:8px; color:var(--t); font-family:'Inter',sans-serif; font-size:13px; padding:9px 12px; outline:none; transition:border-color 0.15s; width:100%; }
+.fi:focus { border-color:rgba(232,255,71,0.4); }
+.fi option { background:#1a1a1a; }
+.btn-p { background:var(--a); border:none; border-radius:8px; color:#000; font-family:'Inter',sans-serif; font-size:13px; font-weight:700; padding:10px 22px; cursor:pointer; transition:opacity 0.15s; }
+.btn-p:hover { opacity:0.85; }
+.btn-g { background:transparent; border:1px solid var(--border); border-radius:8px; color:var(--t2); font-family:'Inter',sans-serif; font-size:13px; font-weight:600; padding:10px 22px; cursor:pointer; transition:all 0.15s; }
+.btn-g:hover { border-color:rgba(255,255,255,0.2); color:var(--t); }
+.btn-d { background:var(--r2); border:none; border-radius:6px; color:var(--r); font-size:12px; padding:8px 10px; cursor:pointer; width:34px; }
+.er { display:grid; grid-template-columns:70px 90px 1fr 1fr 1fr 34px; gap:8px; align-items:center; margin-bottom:8px; }
+.add-er-btn { margin-top:8px; width:100%; background:transparent; border:1px dashed var(--border); border-radius:8px; color:var(--a); font-family:'Inter',sans-serif; font-size:13px; font-weight:600; padding:9px; cursor:pointer; transition:all 0.15s; }
+.add-er-btn:hover { background:var(--a3); }
+.smsg { font-size:13px; font-weight:600; min-height:18px; margin-top:10px; }
+
+/* SYNC */
+.sync-row { display:flex; align-items:center; gap:8px; margin-bottom:16px; }
+.sdot { width:7px; height:7px; border-radius:50%; background:var(--t3); }
+.sdot.on { background:var(--g); box-shadow:0 0 8px rgba(57,255,144,0.6); }
+.sdot.off { background:var(--r); }
+.sdot.wait { background:var(--gold); animation:pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+.slabel { font-size:13px; font-weight:600; color:var(--t2); }
+
+/* AI */
+.ais { display:inline-block; width:14px; height:14px; border:2px solid var(--a2); border-top-color:var(--a); border-radius:50%; animation:spin 0.7s linear infinite; }
+@keyframes spin { to{transform:rotate(360deg)} }
+.ai-tbl { width:100%; border-collapse:collapse; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+.ai-tbl thead th { font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--t3); padding:9px 14px; background:var(--c2); text-align:left; font-weight:700; border-bottom:1px solid var(--border); }
+.ai-tbl tbody td { padding:9px 14px; font-size:13px; border-top:1px solid var(--border); }
+
+/* SETTINGS */
+.settings-btn { position:fixed; top:20px; right:20px; width:38px; height:38px; background:var(--c1); border:1px solid var(--border); border-radius:10px; color:var(--t2); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s; z-index:300; }
+.settings-btn:hover { color:var(--t); transform:rotate(25deg); }
+.sov { position:fixed; inset:0; background:rgba(0,0,0,0.65); backdrop-filter:blur(8px); z-index:400; display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity 0.2s; }
+.sov.open { opacity:1; pointer-events:all; }
+.sp { background:var(--c1); border:1px solid var(--border); border-radius:20px; width:100%; max-width:420px; max-height:85vh; overflow-y:auto; transform:translateY(12px) scale(0.97); transition:transform 0.2s; box-shadow:0 24px 80px rgba(0,0,0,0.7); }
+.sov.open .sp { transform:translateY(0) scale(1); }
+.sp-head { padding:22px 24px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+.sp-title { font-family:'Bebas Neue',sans-serif; font-size:22px; }
+.sp-close { background:var(--c3); border:none; border-radius:6px; color:var(--t2); width:28px; height:28px; cursor:pointer; font-size:14px; transition:all 0.15s; }
+.sp-close:hover { background:var(--r2); color:var(--r); }
+.sp-sec { padding:18px 24px; border-bottom:1px solid var(--border); }
+.sp-sec:last-child { border-bottom:none; }
+.sp-lbl { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:2px; color:var(--t3); margin-bottom:12px; }
+.theme-row { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.tsw { background:var(--c2); border:2px solid var(--border); border-radius:10px; padding:6px; cursor:pointer; transition:all 0.15s; display:flex; flex-direction:column; align-items:center; gap:5px; color:var(--t3); font-size:10px; font-weight:600; }
+.tsw:hover, .tsw.active { border-color:var(--a); color:var(--a); }
+.sw-prev { width:100%; height:22px; border-radius:5px; }
+.sp-pills { display:flex; gap:6px; flex-wrap:wrap; }
+.sp-pill { padding:6px 14px; border-radius:100px; border:1px solid var(--border); background:transparent; color:var(--t3); font-size:12px; font-weight:600; cursor:pointer; transition:all 0.15s; }
+.sp-pill.active { background:var(--a); border-color:var(--a); color:#000; }
+.sp-pill:hover:not(.active) { border-color:rgba(255,255,255,0.2); color:var(--t); }
+
+/* TOAST */
+#toast { position:fixed; bottom:90px; left:50%; transform:translateX(-50%); background:var(--c1); border:1px solid var(--border); color:var(--t2); font-size:12px; font-weight:600; padding:9px 18px; border-radius:100px; opacity:0; transition:opacity 0.3s; z-index:500; white-space:nowrap; pointer-events:none; display:flex; align-items:center; gap:8px; }
+
+/* THEMES */
+body[data-theme="navy"]   { --bg:#f0f4ff; --c1:#fff; --c2:#f0f4ff; --c3:#e4eaf8; --border:rgba(0,0,0,0.08); --a:#2563eb; --a2:rgba(37,99,235,0.1); --a3:rgba(37,99,235,0.05); --g:#16a34a; --g2:#dcfce7; --r:#dc2626; --r2:#fee2e2; --gold:#d97706; --t:#0f172a; --t2:#334155; --t3:#94a3b8; }
+body[data-theme="teal"]   { --bg:#f0fdfa; --c1:#fff; --c2:#f0fdfa; --c3:#ccfbf1; --border:rgba(0,0,0,0.08); --a:#0d9488; --a2:rgba(13,148,136,0.1); --a3:rgba(13,148,136,0.05); --g:#16a34a; --g2:#dcfce7; --r:#dc2626; --r2:#fee2e2; --gold:#d97706; --t:#042f2e; --t2:#134e4a; --t3:#5eada8; }
+body[data-theme="purple"] { --bg:#0d0b18; --c1:#130f22; --c2:#1b1730; --c3:#231f3e; --border:rgba(255,255,255,0.07); --a:#c084fc; --a2:rgba(192,132,252,0.12); --a3:rgba(192,132,252,0.06); --g:#4ade80; --g2:rgba(74,222,128,0.1); --r:#f87171; --r2:rgba(248,113,113,0.1); --gold:#fbbf24; --t:#f5f3ff; --t2:#a09abf; --t3:#5b5278; }
+body[data-theme="red"]    { --bg:#0f0808; --c1:#180e0e; --c2:#221414; --c3:#2c1a1a; --border:rgba(255,255,255,0.07); --a:#ff6b6b; --a2:rgba(255,107,107,0.12); --a3:rgba(255,107,107,0.06); --g:#4ade80; --g2:rgba(74,222,128,0.1); --r:#ff4d4d; --r2:rgba(255,77,77,0.12); --gold:#fbbf24; --t:#fff1f1; --t2:#c08080; --t3:#6b3f3f; }
+body[data-fontsize="large"] .page, body[data-fontsize="large"] .hero { zoom:1.1; }
+body[data-fontsize="xl"] .page, body[data-fontsize="xl"] .hero { zoom:1.2; }
+
+@media(max-width:900px){
+  .hero-inner { grid-template-columns:1fr; padding:32px 20px 0; }
+  .hero-stats { display:none; }
+  .page { padding:32px 20px 100px; }
+  .c3,.c4,.c5,.c7,.c8 { grid-column:span 6; }
+  .c6 { grid-column:span 12; }
+  .er { grid-template-columns:1fr 1fr; }
+}
+@media(max-width:520px){
+  .c3,.c4,.c5,.c6,.c7,.c8 { grid-column:span 12; }
+  .meet-grid { grid-template-columns:1fr; }
+  .page { padding:24px 16px 100px; }
+}
+</style>
+</head>
+<body>
+
+<button class="settings-btn" onclick="openSettings()">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+</button>
+
+<div id="sov" class="sov" onclick="if(event.target===this)closeSettings()">
+  <div class="sp">
+    <div class="sp-head"><span class="sp-title">Settings</span><button class="sp-close" onclick="closeSettings()">x</button></div>
+    <div class="sp-sec">
+      <div class="sp-lbl">Theme</div>
+      <div class="theme-row">
+        <button class="tsw active" onclick="setTheme('default',this)"><div class="sw-prev" style="background:linear-gradient(135deg,#0a0a0a 50%,#e8ff47 50%)"></div>Lime</button>
+        <button class="tsw" onclick="setTheme('navy',this)"><div class="sw-prev" style="background:linear-gradient(135deg,#f0f4ff 50%,#2563eb 50%)"></div>Blue</button>
+        <button class="tsw" onclick="setTheme('teal',this)"><div class="sw-prev" style="background:linear-gradient(135deg,#f0fdfa 50%,#0d9488 50%)"></div>Teal</button>
+        <button class="tsw" onclick="setTheme('purple',this)"><div class="sw-prev" style="background:linear-gradient(135deg,#0d0b18 50%,#c084fc 50%)"></div>Purple</button>
+        <button class="tsw" onclick="setTheme('red',this)"><div class="sw-prev" style="background:linear-gradient(135deg,#0f0808 50%,#ff6b6b 50%)"></div>Red</button>
+      </div>
+    </div>
+    <div class="sp-sec">
+      <div class="sp-lbl">Display Name</div>
+      <div style="display:flex;gap:10px"><input id="sname" class="fi" value="Luke" style="max-width:180px"><button class="btn-p" onclick="applyName()">Apply</button></div>
+    </div>
+    <div class="sp-sec">
+      <div class="sp-lbl">Season</div>
+      <div style="display:flex;gap:10px"><input id="sseason" class="fi" value="2025-2026" style="max-width:180px"><button class="btn-p" onclick="applySeason()">Apply</button></div>
+    </div>
+    <div class="sp-sec">
+      <div class="sp-lbl">Font Size</div>
+      <div class="sp-pills">
+        <button class="sp-pill fs-pill active" onclick="setFS('',this)">Normal</button>
+        <button class="sp-pill fs-pill" onclick="setFS('large',this)">Large</button>
+        <button class="sp-pill fs-pill" onclick="setFS('xl',this)">X-Large</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-eyebrow">Swimming · Performance Dashboard</div>
+      <div class="hero-name" id="hero-name">LUKE'S<br><span>SWIM DATA</span></div>
+      <div class="hero-sub" id="hero-sub">2025-2026 Season &nbsp;·&nbsp; Pembroke Pines, FL &nbsp;·&nbsp; TYR Stingrays</div>
+    </div>
+    <div class="hero-stats">
+      <div class="hs"><div class="hs-n">25</div><div class="hs-l">Events</div></div>
+      <div class="hs"><div class="hs-n">8</div><div class="hs-l">Meets</div></div>
+      <div class="hs"><div class="hs-n" style="color:var(--gold)">4</div><div class="hs-l">Gold</div></div>
+    </div>
+  </div>
+  <div class="hero-bar"></div>
+</div>
+
+<nav class="nav-pill" id="main-nav">
+  <button class="npb active" onclick="showSection('sec-overview',this)">Overview</button>
+  <button class="npb" onclick="showSection('sec-times',this)">Times</button>
+  <button class="npb" onclick="showSection('sec-meets',this)">Meets</button>
+  <button class="npb" onclick="showSection('sec-charts',this)">Charts</button>
+  <button class="npb" onclick="showSection('sec-analysis',this)">Analysis</button>
+  <button class="npb" onclick="showSection('sec-add',this)">+ Add</button>
+  <button class="npb" onclick="showSection('sec-standards',this)">Standards</button>
+</nav>
+
+<div class="page">
+
+  <!-- OVERVIEW stats bento -->
+  <div class="section active" style="margin-top:48px" id="sec-overview">
+    <div class="sec-head"><h2>Overview</h2><small>Season snapshot</small></div>
+    <div class="bento">
+      <div class="spotlight c4">
+        <div class="blabel">Biggest Drop This Season</div>
+        <div class="bnum" style="color:#000;font-size:48px">-10.48s</div>
+        <div class="bsub">200 Free · Dec 14, 2025</div>
+      </div>
+      <div class="bc c4">
+        <div class="blabel">100 Free SCY Best</div>
+        <div class="bnum a">1:01.29</div>
+        <div class="bsub">Dec 7, 2025 · GSC Holiday Classic</div>
+      </div>
+      <div class="bc c4">
+        <div class="blabel">50 Free SCY Best</div>
+        <div class="bnum">27.83</div>
+        <div class="bsub">Oct 12, 2025 · Pumpkin Plunge</div>
+      </div>
+      <div class="bc c3"><div class="blabel">Events Swum</div><div class="bnum a">25</div><div class="bsub">SCY + LCM</div></div>
+      <div class="bc c3"><div class="blabel">Meets Attended</div><div class="bnum">8</div><div class="bsub">Aug '25 - Jan '26</div></div>
+      <div class="bc c3"><div class="blabel">1st Place Finishes</div><div class="bnum gold">4</div><div class="bsub">Across all meets</div></div>
+      <div class="bc c3"><div class="blabel">100 Back SCY</div><div class="bnum">1:12.65</div><div class="bsub">Jan 11, 2026</div></div>
+      <div class="bc c12">
+        <div class="blabel" style="margin-bottom:16px">Recent Activity</div>
+        <div class="ins-list">
+          <div class="ins"><div class="ins-dot"></div><div class="ins-text"><strong>Jan 24-25, 2026</strong> - TYR Stingrays SCY Palm Tr &nbsp;·&nbsp; 50 Back 32.37, 100 Free 1:04.53, 500 Free 6:36.35</div></div>
+          <div class="ins"><div class="ins-dot g"></div><div class="ins-text"><strong>Jan 9-11, 2026</strong> - FL FAST Polar Plunge &nbsp;·&nbsp; <span style="color:var(--g);font-family:'JetBrains Mono',monospace">50 Breast 37.76 BT</span>, <span style="color:var(--g);font-family:'JetBrains Mono',monospace">100 Back 1:12.65 BT</span></div></div>
+          <div class="ins"><div class="ins-dot g"></div><div class="ins-text"><strong>Dec 12-14, 2025</strong> - FL SPA Harry Meisel &nbsp;·&nbsp; <span style="color:var(--g);font-family:'JetBrains Mono',monospace">200 Free 2:25.11 BT -10.48s!</span></div></div>
+          <div class="ins"><div class="ins-dot g"></div><div class="ins-text"><strong>Dec 5-7, 2025</strong> - FL GSC Holiday Classic &nbsp;·&nbsp; <span style="color:var(--g);font-family:'JetBrains Mono',monospace">100 Free 1:01.29 BT</span>, 1st place finish</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIMES -->
+  <div class="section" id="sec-times">
+    <div class="sec-head"><h2>Best Times</h2><small id="times-count">25 events</small></div>
+    <div class="sf" id="stroke-filter">
+      <button class="sfb active" onclick="filterStroke('all',this)">All</button>
+      <button class="sfb" onclick="filterStroke('Free',this)">Freestyle</button>
+      <button class="sfb" onclick="filterStroke('Back',this)">Backstroke</button>
+      <button class="sfb" onclick="filterStroke('Breast',this)">Breaststroke</button>
+      <button class="sfb" onclick="filterStroke('Fly',this)">Butterfly</button>
+      <button class="sfb" onclick="filterStroke('IM',this)">IM</button>
+    </div>
+    <div style="background:var(--c1);border:1px solid var(--border);border-radius:16px;overflow:hidden">
+      <table class="ttbl"><thead><tr><th>Event</th><th>Course</th><th>Best Time</th><th>Date</th></tr></thead><tbody id="times-body"></tbody></table>
+    </div>
+  </div>
+
+  <!-- MEETS -->
+  <div class="section" id="sec-meets">
+    <div class="sec-head"><h2>Meet History</h2><small>8 meets</small></div>
+    <div class="meet-grid" id="meets-container"></div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="section" id="sec-charts">
+    <div class="sec-head"><h2>Charts</h2><small>Progression</small></div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px">
+      <select id="chart-event" class="csel" onchange="renderChart()">
+        <option value="50 Free|SCY">50 Free SCY</option>
+        <option value="100 Free|SCY" selected>100 Free SCY</option>
+        <option value="200 Free|SCY">200 Free SCY</option>
+        <option value="500 Free|SCY">500 Free SCY</option>
+        <option value="50 Back|SCY">50 Back SCY</option>
+        <option value="100 Back|SCY">100 Back SCY</option>
+        <option value="200 Back|SCY">200 Back SCY</option>
+        <option value="50 Breast|SCY">50 Breast SCY</option>
+        <option value="100 Breast|SCY">100 Breast SCY</option>
+        <option value="50 Fly|SCY">50 Fly SCY</option>
+        <option value="100 Fly|SCY">100 Fly SCY</option>
+        <option value="200 IM|SCY">200 IM SCY</option>
+        <option value="50 Free|LCM">50 Free LCM</option>
+        <option value="100 Free|LCM">100 Free LCM</option>
+      </select>
+      <div id="chart-pills" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+    </div>
+    <div class="bento">
+      <div class="bc c8" style="padding:20px 20px 14px"><div class="blabel" style="margin-bottom:12px">Time Progression</div><div class="chw"><canvas id="chart-prog"></canvas></div></div>
+      <div class="bc c4" style="padding:20px 20px 14px"><div class="blabel" style="margin-bottom:12px">Stroke Balance</div><div class="chw"><canvas id="chart-stroke"></canvas></div></div>
+      <div class="bc c12" style="padding:20px 20px 14px"><div class="blabel" style="margin-bottom:12px">Drop Per Meet</div><div class="chw-sm"><canvas id="chart-drop"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- ANALYSIS -->
+  <div class="section" id="sec-analysis">
+    <div class="sec-head"><h2>Analysis</h2><small>Season breakdown</small></div>
+    <div class="bento">
+      <div class="bc c6">
+        <div class="blabel" style="margin-bottom:16px">Strengths</div>
+        <div class="ins-list">
+          <div class="ins"><div class="ins-dot"></div><div class="ins-text"><strong>Freestyle is your anchor.</strong> 100 Free dropped 9 seconds from July to December - one of the biggest single-season jumps.</div></div>
+          <div class="ins"><div class="ins-dot"></div><div class="ins-text"><strong>Backstroke is weapon #2.</strong> Won Area 3 in the 50 back, big best in 100 back at Polar Plunge. Strong at all distances.</div></div>
+          <div class="ins"><div class="ins-dot"></div><div class="ins-text"><strong>Consistent placer.</strong> Regularly 1st-2nd at invites, mid-pack at larger meets.</div></div>
+        </div>
+      </div>
+      <div class="bc c6">
+        <div class="blabel" style="margin-bottom:16px">Areas to Watch</div>
+        <div class="ins-list">
+          <div class="ins"><div class="ins-dot gold"></div><div class="ins-text"><strong>100 Free close to sub-60.</strong> Went 1:01.29 in December - realistic target this season.</div></div>
+          <div class="ins"><div class="ins-dot gold"></div><div class="ins-text"><strong>500 Free is inconsistent.</strong> 6:30 best vs 6:43 later - pacing worth reviewing with coach.</div></div>
+          <div class="ins"><div class="ins-dot gold"></div><div class="ins-text"><strong>Butterfly has room to grow.</strong> 35.84 in 50 Fly is solid - 100 Fly still early-stage at 1:21.</div></div>
+        </div>
+      </div>
+      <div class="bc c6">
+        <div class="blabel" style="margin-bottom:16px">Season Drop Progress</div>
+        <div class="prog-list">
+          <div><div class="prog-top"><span>100 Free</span><span>-9.0s</span></div><div class="prog-track"><div class="prog-fill" style="width:90%"></div></div></div>
+          <div><div class="prog-top"><span>200 Free</span><span>-10.5s</span></div><div class="prog-track"><div class="prog-fill" style="width:82%"></div></div></div>
+          <div><div class="prog-top"><span>100 Back</span><span>-3.9s</span></div><div class="prog-track"><div class="prog-fill" style="width:65%"></div></div></div>
+          <div><div class="prog-top"><span>50 Back</span><span>-1.2s</span></div><div class="prog-track"><div class="prog-fill" style="width:50%"></div></div></div>
+          <div><div class="prog-top"><span>50 Breast</span><span>-2.1s</span></div><div class="prog-track"><div class="prog-fill" style="width:42%"></div></div></div>
+        </div>
+      </div>
+      <div class="bc c6">
+        <div class="blabel" style="margin-bottom:16px">Goals</div>
+        <div class="ins-list">
+          <div class="ins"><div class="ins-dot g"></div><div class="ins-text"><strong>100 Free: sub 1:00.00</strong> - 1.29 seconds away. One good taper meet.</div></div>
+          <div class="ins"><div class="ins-dot g"></div><div class="ins-text"><strong>50 Free: sub 27.00</strong> - currently at 27.83. Closing in.</div></div>
+          <div class="ins"><div class="ins-dot g"></div><div class="ins-text"><strong>100 Back: sub 1:10</strong> - dropped 3.9s in one meet, trajectory is there.</div></div>
+          <div class="ins"><div class="ins-dot g"></div><div class="ins-text"><strong>Consistent 500 Free pacing</strong> - lock down sub 6:30 to match your best.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD -->
+  <div class="section" id="sec-add">
+    <div class="sec-head"><h2>Add Times</h2><small>Sync · AI · Manual</small></div>
+    <div class="add-tabs">
+      <button class="add-tab active" onclick="showAddTab('sync',this)">SwimCloud Sync</button>
+      <button class="add-tab" onclick="showAddTab('ai',this)">AI Paste</button>
+      <button class="add-tab" onclick="showAddTab('manual',this)">Manual</button>
+    </div>
+
+    <div id="add-sync">
+      <div class="bc" style="border-radius:16px">
+        <div class="sync-row"><div class="sdot wait" id="sync-dot"></div><span class="slabel" id="sync-label">Checking server...</span></div>
+        <div id="sync-on" style="display:none">
+          <div class="fl" style="margin-bottom:14px;max-width:260px"><div class="flabel">SwimCloud ID</div><input id="swimcloud-id" class="fi" value="3380621"></div>
+          <button class="btn-p" id="sync-btn" onclick="runSync()">Sync Now</button>
+          <div class="smsg" id="sync-msg"></div>
+        </div>
+        <div id="sync-off" style="display:none">
+          <div style="font-size:13px;color:var(--t2);margin-bottom:14px">Start the local server to sync from SwimCloud.</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="font-size:12px;color:var(--t3)">1. Open Terminal</div>
+            <div style="font-size:12px;color:var(--t3)">2. Run: <code style="background:var(--c3);padding:2px 8px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:11px">python3 swim_server.py</code></div>
+            <div style="font-size:12px;color:var(--t3)">3. Refresh and try again</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="add-ai" style="display:none">
+      <div class="bc" style="border-radius:16px">
+        <div style="font-size:13px;color:var(--t2);margin-bottom:12px">Paste meet results or a times list - AI will parse it automatically.</div>
+        <div style="display:flex;gap:6px;margin-bottom:14px">
+          <button class="sfb active" data-type="auto" onclick="setPasteType(this)">Auto-detect</button>
+          <button class="sfb" data-type="best_times" onclick="setPasteType(this)">Best Times</button>
+          <button class="sfb" data-type="meet" onclick="setPasteType(this)">Meet Results</button>
+        </div>
+        <textarea id="ai-input" class="fi" rows="6" placeholder="Paste swim data here..." style="width:100%;resize:vertical;margin-bottom:12px;font-family:'JetBrains Mono',monospace;font-size:12px"></textarea>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button class="btn-p" id="ai-btn" onclick="runAI()">Parse with AI</button>
+          <div id="ai-status" style="font-size:13px;color:var(--t2)"></div>
+        </div>
+        <div id="ai-preview" style="display:none;margin-top:20px">
+          <div id="ai-preview-content"></div>
+          <div style="display:flex;gap:10px;margin-top:14px">
+            <button class="btn-p" onclick="confirmAI()">Import</button>
+            <button class="btn-g" onclick="cancelAI()">Cancel</button>
+          </div>
+          <div class="smsg" id="ai-msg"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="add-manual" style="display:none">
+      <div class="bc" style="border-radius:16px;margin-bottom:12px">
+        <div class="blabel" style="margin-bottom:14px">Single Best Time</div>
+        <div class="add-form">
+          <div class="fl"><div class="flabel">Distance</div><select id="add-dist" class="fi"><option>50</option><option>100</option><option>200</option><option>400</option><option>500</option><option>1000</option><option>1650</option></select></div>
+          <div class="fl"><div class="flabel">Stroke</div><select id="add-stroke" class="fi"><option>Free</option><option>Back</option><option>Breast</option><option>Fly</option><option>IM</option></select></div>
+          <div class="fl"><div class="flabel">Course</div><select id="add-course" class="fi"><option>SCY</option><option>LCM</option><option>SCM</option></select></div>
+          <div class="fl"><div class="flabel">Time</div><input id="add-time" class="fi" placeholder="1:01.29"></div>
+          <div class="fl"><div class="flabel">Date</div><input id="add-date" class="fi" type="date"></div>
+        </div>
+        <button class="btn-p" onclick="addSingleTime()">Save Time</button>
+        <div class="smsg" id="add-time-msg"></div>
+      </div>
+      <div class="bc" style="border-radius:16px">
+        <div class="blabel" style="margin-bottom:14px">Add Meet</div>
+        <div class="add-form" style="margin-bottom:14px">
+          <div class="fl" style="grid-column:span 2"><div class="flabel">Meet Name</div><input id="meet-name" class="fi" placeholder="FL FAST Spring Classic"></div>
+          <div class="fl"><div class="flabel">Date</div><input id="meet-date" class="fi" placeholder="Mar 7-8, 2026"></div>
+          <div class="fl"><div class="flabel">Location</div><input id="meet-loc" class="fi" placeholder="Tampa, FL"></div>
+        </div>
+        <div class="blabel" style="margin-bottom:10px">Events</div>
+        <div id="event-rows"></div>
+        <button class="add-er-btn" onclick="addEventRow()">+ Add Event</button>
+        <div style="margin-top:16px"><button class="btn-p" onclick="addMeet()">Save Meet</button></div>
+        <div class="smsg" id="add-meet-msg"></div>
+      </div>
+    </div>
+
+    <div id="additions-wrap" style="display:none;margin-top:32px">
+      <div class="sec-head" style="margin-bottom:16px"><h2 style="font-size:22px">Recently Added</h2></div>
+      <div id="additions-list" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+
+  <!-- STANDARDS -->
+  <div class="section" id="sec-standards">
+    <div class="sec-head"><h2>FL Age Group Standards</h2><small>2025 Time Standards</small></div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;align-items:center;">
+      <div class="sf" style="margin-bottom:0">
+        <button class="sfb active" onclick="filterStds('11-12',this)">11-12</button>
+        <button class="sfb" onclick="filterStds('13-14',this)">13-14</button>
+        <button class="sfb" onclick="filterStds('10u',this)">10 &amp; Under</button>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="sfb active" id="std-gender-btn" onclick="toggleGender(this)">Boys</button>
+      </div>
+    </div>
+
+    <div style="background:var(--c1);border:1px solid var(--border);border-radius:16px;overflow:hidden">
+      <table class="ttbl" id="std-table">
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>SCY</th>
+            <th>LCM</th>
+            <th>SCM</th>
+            <th>Your Best</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="std-body"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:14px;font-size:11px;color:var(--t3);line-height:1.8">
+      <strong style="color:var(--t2)">**</strong> Must have the corresponding 100 time standard to swim this event. &nbsp;·&nbsp;
+      <strong style="color:var(--t2)">#</strong> 800/1000 Free qualifiers may also swim 1500/1650. &nbsp;·&nbsp;
+      <strong style="color:var(--t2)">XX</strong> = No standard listed.
+    </div>
+  </div>
+
+</div>
+<div id="toast"></div>
+
+<script>
+const allTimes=[
+  {event:"50 Free",course:"SCY",time:"27.83",date:"Oct 12, 2025",stroke:"Free"},
+  {event:"100 Free",course:"SCY",time:"1:01.29",date:"Dec 7, 2025",stroke:"Free"},
+  {event:"200 Free",course:"SCY",time:"2:25.11",date:"Dec 14, 2025",stroke:"Free"},
+  {event:"500 Free",course:"SCY",time:"6:30.64",date:"Oct 11, 2025",stroke:"Free"},
+  {event:"50 Back",course:"SCY",time:"31.83",date:"Jul 27, 2025",stroke:"Back"},
+  {event:"100 Back",course:"SCY",time:"1:12.65",date:"Jan 11, 2026",stroke:"Back"},
+  {event:"200 Back",course:"SCY",time:"2:43.75",date:"Oct 11, 2025",stroke:"Back"},
+  {event:"50 Breast",course:"SCY",time:"37.76",date:"Jan 11, 2026",stroke:"Breast"},
+  {event:"100 Breast",course:"SCY",time:"1:21.42",date:"Dec 7, 2025",stroke:"Breast"},
+  {event:"200 Breast",course:"SCY",time:"3:02.27",date:"Sep 21, 2025",stroke:"Breast"},
+  {event:"50 Fly",course:"SCY",time:"35.84",date:"Jan 24, 2026",stroke:"Fly"},
+  {event:"100 Fly",course:"SCY",time:"1:21.65",date:"Dec 14, 2025",stroke:"Fly"},
+  {event:"100 IM",course:"SCY",time:"1:15.47",date:"Jan 24, 2026",stroke:"IM"},
+  {event:"200 IM",course:"SCY",time:"2:44.95",date:"Jan 11, 2026",stroke:"IM"},
+  {event:"50 Free",course:"LCM",time:"34.42",date:"May 4, 2025",stroke:"Free"},
+  {event:"100 Free",course:"LCM",time:"1:17.42",date:"May 17, 2025",stroke:"Free"},
+  {event:"200 Free",course:"LCM",time:"2:51.42",date:"May 18, 2025",stroke:"Free"},
+  {event:"50 Back",course:"LCM",time:"38.66",date:"Jun 7, 2025",stroke:"Back"},
+  {event:"100 Back",course:"LCM",time:"1:33.25",date:"May 18, 2025",stroke:"Back"},
+  {event:"200 Back",course:"LCM",time:"3:19.53",date:"Jun 7, 2025",stroke:"Back"},
+  {event:"50 Breast",course:"LCM",time:"49.87",date:"May 18, 2025",stroke:"Breast"},
+  {event:"100 Breast",course:"LCM",time:"1:42.80",date:"May 18, 2025",stroke:"Breast"},
+  {event:"50 Fly",course:"LCM",time:"46.93",date:"May 17, 2025",stroke:"Fly"},
+  {event:"100 Fly",course:"LCM",time:"1:41.07",date:"May 17, 2025",stroke:"Fly"},
+  {event:"200 IM",course:"LCM",time:"3:20.33",date:"May 17, 2025",stroke:"IM"},
+];
+const meets=[
+  {name:"TYR Stingrays SCY Palm Tr",date:"Jan 24-25, 2026",location:"Tampa, FL",events:[{event:"50 Back",time:"32.37",imp:"-0.40",place:"2nd"},{event:"100 Free",time:"1:04.53",imp:"+3.24",place:"2nd"},{event:"500 Free",time:"6:36.35",imp:"+5.71",place:"21st"}]},
+  {name:"FL FAST Polar Plunge",date:"Jan 9-11, 2026",location:"Ocala, FL",events:[{event:"100 Free",time:"1:02.15",imp:"+0.86",place:"9th"},{event:"50 Breast",time:"37.76",imp:"-0.34",place:"5th"},{event:"100 Back",time:"1:12.65",imp:"-3.90",place:"7th"}]},
+  {name:"FL SPA Harry Meisel West",date:"Dec 12-14, 2025",location:"Saint Petersburg, FL",events:[{event:"100 Free",time:"1:02.47",imp:"+1.18",place:"2nd"},{event:"200 Free",time:"2:25.11",imp:"-10.48",place:"6th"},{event:"500 Free",time:"6:43.84",imp:"+13.20",place:"34th"}]},
+  {name:"FL GSC Holiday Classic",date:"Dec 5-7, 2025",location:"Ocala, FL",events:[{event:"100 Free",time:"1:01.29",imp:"-5.08",place:"1st"},{event:"50 Free",time:"27.94",imp:"+0.11",place:"27th"},{event:"50 Back",time:"32.77",imp:"-0.25",place:"16th"}]},
+  {name:"FL FAST Pumpkin Plunge",date:"Oct 10-12, 2025",location:"Ocala, FL",events:[{event:"50 Free",time:"27.83",imp:"-0.97",place:"5th"},{event:"500 Free",time:"6:30.64",imp:"-",place:"8th"},{event:"50 Breast",time:"38.21",imp:"-1.76",place:"6th"}]},
+  {name:"FL TYS Stingrays Autumn Splash",date:"Sep 19-21, 2025",location:"Tampa, FL",events:[{event:"50 Free",time:"28.80",imp:"-",place:"1st"},{event:"50 Back",time:"33.02",imp:"-",place:"1st"},{event:"100 Free",time:"1:06.37",imp:"-",place:"2nd"}]},
+  {name:"TYR Stingrays SCY Season",date:"Aug 23-24, 2025",location:"Tampa, FL",events:[{event:"200 Free",time:"2:32.71",imp:"-10.11",place:"51st"},{event:"200 Back",time:"2:50.10",imp:"-",place:"16th"}]},
+  {name:"Area 3 Championships",date:"Jul 25-27, 2025",location:"Saint Petersburg, FL",events:[{event:"50 Back",time:"31.83",imp:"-2.89",place:"1st"},{event:"50 Free",time:"30.00",imp:"-0.17",place:"-"},{event:"100 Free",time:"1:10.25",imp:"-4.22",place:"14th"}]},
+];
+
+function renderTimes(filter='all'){
+  const b=document.getElementById('times-body');
+  const f=filter==='all'?allTimes:allTimes.filter(t=>t.stroke===filter);
+  document.getElementById('times-count').textContent=f.length+' events';
+  b.innerHTML=f.map(t=>`<tr onmouseover="this.style.background='var(--c2)'" onmouseout="this.style.background=''">
+    <td style="padding:13px 20px;font-weight:600;font-size:13px">${t.event}</td>
+    <td style="padding:13px 20px"><span class="tbadge ${t.course.toLowerCase()}">${t.course}</span></td>
+    <td style="padding:13px 20px" class="ta">${t.time}</td>
+    <td style="padding:13px 20px;color:var(--t3);font-size:12px">${t.date}</td>
+  </tr>`).join('');
+}
+
+function filterStroke(s,btn){document.querySelectorAll('#stroke-filter .sfb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderTimes(s);}
+
+function renderMeets(){
+  document.getElementById('meets-container').innerHTML=meets.map((m,i)=>`
+    <div class="mt" id="mt-${i}">
+      <div class="mt-head" onclick="toggleMeet(${i})">
+        <div class="mt-name">${m.name}</div>
+        <div class="mt-meta">${m.date} · ${m.location}</div>
+        <div class="mt-pills">
+          <span class="mtp e">${m.events.length} events</span>
+          ${m.events.filter(e=>e.imp.startsWith('-')).length?`<span class="mtp d">${m.events.filter(e=>e.imp.startsWith('-')).length} drops</span>`:''}
+          ${m.events.some(e=>e.place==='1st')?'<span class="mtp w">Gold</span>':''}
+          <span class="mt-chevron" style="margin-left:auto">▾</span>
+        </div>
+      </div>
+      <div class="mt-body">
+        <table class="mt-tbl">
+          <thead><tr><th>Event</th><th>Time</th><th>Improvement</th><th>Place</th></tr></thead>
+          <tbody>${m.events.map(e=>`<tr>
+            <td style="font-weight:600">${e.event}</td>
+            <td class="ta">${e.time}</td>
+            <td class="${e.imp==='-'?'neutral':e.imp.startsWith('-')?'drop':'bump'}">${e.imp}</td>
+            <td class="${e.place==='1st'?'p1':e.place==='2nd'?'p2':'px'}">${e.place}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </div>`).join('');
+}
+function toggleMeet(i){document.getElementById('mt-'+i).classList.toggle('open');}
+
+function showSection(id, btn) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.npb').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  window.scrollTo(0,0);
+  if(id==='sec-charts') setTimeout(renderChart, 60);
+  if(id==='sec-standards') renderStandards();
+  if(id==='sec-add') checkConn();
+}
+
+function t2s(t){if(!t||t==='-')return null;if(t.includes(':'))return parseFloat(t.split(':')[0])*60+parseFloat(t.split(':')[1]);return parseFloat(t);}
+
+let cProg,cDrop,cStr;
+function renderChart(){
+  const val=document.getElementById('chart-event').value;
+  const [evtName,course]=val.split('|');
+  const A=getComputedStyle(document.documentElement).getPropertyValue('--a').trim();
+  const T3=getComputedStyle(document.documentElement).getPropertyValue('--t3').trim();
+  const C1=getComputedStyle(document.documentElement).getPropertyValue('--c1').trim();
+  const G=getComputedStyle(document.documentElement).getPropertyValue('--g').trim();
+  const R=getComputedStyle(document.documentElement).getPropertyValue('--r').trim();
+  const GOLD=getComputedStyle(document.documentElement).getPropertyValue('--gold').trim();
+
+  const md=[];
+  meets.slice().reverse().forEach(m=>{const e=m.events.find(e=>e.event===evtName);if(e)md.push({meet:m.name.split(' ').slice(0,3).join(' '),time:e.time,secs:t2s(e.time)});});
+  
+  const bt=allTimes.find(t=>t.event===evtName&&t.course===course);
+  document.getElementById('chart-pills').innerHTML=bt?`<span style="background:var(--a2);color:var(--a);font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px">Best: ${bt.time}</span><span style="background:var(--c2);color:var(--t3);font-size:11px;padding:4px 12px;border-radius:20px">${bt.date}</span>`:'';
+
+  const base={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:C1,titleColor:'#fff',bodyColor:'#888',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,padding:10}}};
+  
+  if(cProg)cProg.destroy();
+  cProg=new Chart(document.getElementById('chart-prog'),{type:'line',data:{labels:md.map(d=>d.meet),datasets:[{data:md.map(d=>d.secs),borderColor:A,backgroundColor:A+'22',fill:true,tension:0.3,pointBackgroundColor:A,pointRadius:5,pointHoverRadius:7,borderWidth:2}]},options:{...base,scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:T3,font:{size:11}}},y:{reverse:true,grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:T3,font:{size:11},callback:v=>{const m=Math.floor(v/60),s=(v%60).toFixed(2).padStart(5,'0');return m>0?m+':'+s:v.toFixed(2);}}}}}});
+
+  if(cDrop)cDrop.destroy();
+  const drops=md.map((d,i)=>i===0?0:parseFloat((md[i-1].secs-d.secs).toFixed(2)));
+  cDrop=new Chart(document.getElementById('chart-drop'),{type:'bar',data:{labels:md.map(d=>d.meet),datasets:[{data:drops,backgroundColor:drops.map(v=>v>=0?A+'cc':R+'cc'),borderRadius:6}]},options:{...base,scales:{x:{grid:{display:false},ticks:{color:T3,font:{size:10}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:T3,font:{size:10},callback:v=>(v>=0?'+':'')+v+'s'}}}}});
+
+  if(cStr)cStr.destroy();
+  const sEvts=[['100 Free','Free'],['100 Back','Back'],['100 Breast','Breast'],['100 Fly','Fly'],['200 IM','IM']];
+  const sSecs=sEvts.map(([e])=>{const t=allTimes.find(x=>x.event===e&&x.course==='SCY');return t?t2s(t.time):null;});
+  const best=Math.min(...sSecs.filter(Boolean));
+  const norm=sSecs.map(s=>s?+(best/s*100).toFixed(1):0);
+  const cols=[A,G,GOLD,R,'#a78bfa'];
+  cStr=new Chart(document.getElementById('chart-stroke'),{type:'bar',data:{labels:sEvts.map(([,l])=>l),datasets:[{data:norm,backgroundColor:cols.map(c=>c+'bb'),borderColor:cols,borderWidth:1,borderRadius:6}]},options:{...base,scales:{x:{grid:{display:false},ticks:{color:T3,font:{size:11}}},y:{min:80,max:101,grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:T3,font:{size:10},callback:v=>v+'%'}}}}});
+}
+
+function showAddTab(tab,btn){['sync','ai','manual'].forEach(t=>document.getElementById('add-'+t).style.display=t===tab?'block':'none');document.querySelectorAll('.add-tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(tab==='sync')checkConn();}
+
+const SRV='http://localhost:7890';
+async function checkConn(){
+  const dot=document.getElementById('sync-dot'),lbl=document.getElementById('sync-label');
+  dot.className='sdot wait';lbl.textContent='Checking server...';
+  document.getElementById('sync-on').style.display='none';document.getElementById('sync-off').style.display='none';
+  try{const r=await fetch(`${SRV}/ping`,{signal:AbortSignal.timeout(3000)});const d=await r.json();if(d.ok){dot.className='sdot on';lbl.textContent='Server running';document.getElementById('sync-on').style.display='block';}else throw 0;}
+  catch{dot.className='sdot off';lbl.textContent='Server not running';document.getElementById('sync-off').style.display='block';}
+}
+async function runSync(){
+  const id=document.getElementById('swimcloud-id').value.trim();if(!id)return;
+  const btn=document.getElementById('sync-btn');btn.disabled=true;btn.textContent='Syncing...';
+  try{const r=await fetch(`${SRV}/sync?id=${encodeURIComponent(id)}`);const d=await r.json();if(d.error){showMsg('sync-msg',d.error,false);return;}
+    let nb=0;(d.best_times||[]).forEach(t=>{const ex=allTimes.find(x=>x.event===t.event&&x.course===t.course);if(!ex||t2s(t.time)<t2s(ex.time)){if(ex){ex.time=t.time;ex.date=t.date;}else allTimes.push(t);nb++;}});
+    let nm=0;(d.meets||[]).forEach(m=>{if(!meets.find(x=>x.name===m.name)){meets.unshift(m);nm++;}});
+    renderTimes();renderMeets();showMsg('sync-msg',`Synced - ${nb} new bests, ${nm} new meets`,true);
+  }catch{showMsg('sync-msg','Could not reach server.',false);}
+  finally{btn.disabled=false;btn.textContent='Sync Now';}
+}
+
+let pasteType='auto',aiParsed=null;
+function setPasteType(btn){btn.closest('div').querySelectorAll('.sfb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');pasteType=btn.dataset.type;}
+async function runAI(){
+  const text=document.getElementById('ai-input').value.trim();if(!text)return;
+  const btn=document.getElementById('ai-btn'),st=document.getElementById('ai-status');
+  btn.disabled=true;btn.textContent='Parsing...';
+  st.innerHTML='<span class="ais"></span> Reading your data...';
+  document.getElementById('ai-preview').style.display='none';
+  const p=`Parse swim data into ONLY this JSON: {"type":"best_times|meet|mixed","best_times":[{"event":"50 Free","course":"SCY","time":"27.83","date":"Oct 12, 2025","stroke":"Free"}],"meets":[{"name":"Meet Name","date":"Jan 24, 2026","location":"Tampa, FL","events":[{"event":"50 Free","time":"27.83","imp":"-0.97","place":"5th"}]}]}. Rules: stroke in [Free,Back,Breast,Fly,IM], imp as "-1.23" or "+" or "-", place as "1st" or "-". Return ONLY JSON.\nData type: ${pasteType}\n\nData:\n${text}`;
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:p}]})});
+    const d=await r.json();const raw=d.content.map(c=>c.text||'').join('').trim().replace(/```json|```/g,'').trim();
+    aiParsed=JSON.parse(raw);renderAIPrev(aiParsed);st.innerHTML='';
+  }catch(e){st.textContent='Could not parse - try reformatting.';st.style.color='var(--r)';}
+  finally{btn.disabled=false;btn.textContent='Parse with AI';}
+}
+function renderAIPrev(p){
+  let h='';
+  if(p.best_times?.length)h+=`<div style="margin-bottom:16px"><div style="color:var(--g);font-size:13px;font-weight:600;margin-bottom:8px">${p.best_times.length} best time(s) found</div><table class="ai-tbl"><thead><tr><th>Event</th><th>Course</th><th>Time</th><th>Date</th></tr></thead><tbody>${p.best_times.map(t=>`<tr><td style="font-weight:600">${t.event}</td><td><span class="tbadge ${(t.course||'SCY').toLowerCase()}">${t.course||'SCY'}</span></td><td class="ta">${t.time}</td><td style="color:var(--t3);font-size:12px">${t.date||'-'}</td></tr>`).join('')}</tbody></table></div>`;
+  if(p.meets?.length)p.meets.forEach(m=>{h+=`<div style="margin-bottom:16px"><div style="color:var(--a);font-size:13px;font-weight:600;margin-bottom:4px">${m.name}</div><div style="color:var(--t3);font-size:12px;margin-bottom:8px">${m.date} · ${m.location}</div><table class="ai-tbl"><thead><tr><th>Event</th><th>Time</th><th>Imp</th><th>Place</th></tr></thead><tbody>${m.events.map(e=>`<tr><td style="font-weight:600">${e.event}</td><td class="ta">${e.time}</td><td class="${e.imp==='-'?'neutral':e.imp?.startsWith('-')?'drop':'bump'}">${e.imp||'-'}</td><td class="${e.place==='1st'?'p1':e.place==='2nd'?'p2':'px'}">${e.place||'-'}</td></tr>`).join('')}</tbody></table></div>`;});
+  if(!h)h='<p style="color:var(--t3)">No swim data detected.</p>';
+  document.getElementById('ai-preview-content').innerHTML=h;document.getElementById('ai-preview').style.display='block';
+}
+function confirmAI(){if(!aiParsed)return;let nb=0,na=0;(aiParsed.best_times||[]).forEach(t=>{const ex=allTimes.find(x=>x.event===t.event&&x.course===(t.course||'SCY'));if(!ex||t2s(t.time)<t2s(ex.time)){if(ex){ex.time=t.time;ex.date=t.date;}else allTimes.push({...t,course:t.course||'SCY'});nb++;}});(aiParsed.meets||[]).forEach(m=>{meets.unshift(m);na++;});renderTimes();renderMeets();showMsg('ai-msg',`Imported: ${nb} best time(s), ${na} meet(s)`,true);setTimeout(()=>{document.getElementById('ai-preview').style.display='none';document.getElementById('ai-input').value='';},2000);aiParsed=null;}
+function cancelAI(){aiParsed=null;document.getElementById('ai-preview').style.display='none';document.getElementById('ai-input').value='';}
+
+const additions=[];let rowCount=0;
+function addEventRow(){rowCount++;const id='er-'+rowCount;const d=document.createElement('div');d.className='er';d.id=id;d.innerHTML=`<select class="fi er-dist"><option>50</option><option>100</option><option>200</option><option>400</option><option>500</option><option>1650</option></select><select class="fi er-str"><option>Free</option><option>Back</option><option>Breast</option><option>Fly</option><option>IM</option></select><input class="fi er-time" placeholder="1:01.29"><input class="fi er-imp" placeholder="-2.34"><input class="fi er-place" placeholder="1st"><button class="btn-d" onclick="document.getElementById('${id}').remove()">x</button>`;document.getElementById('event-rows').appendChild(d);}
+function addSingleTime(){const dist=document.getElementById('add-dist').value,stroke=document.getElementById('add-stroke').value,course=document.getElementById('add-course').value,time=document.getElementById('add-time').value.trim(),date=document.getElementById('add-date').value;if(!time){showMsg('add-time-msg','Enter a time.',false);return;}const event=dist+' '+stroke;const dateStr=date?new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';const ex=allTimes.find(x=>x.event===event&&x.course===course);const isBest=!ex||t2s(time)<t2s(ex.time);if(isBest){if(ex){ex.time=time;ex.date=dateStr;}else allTimes.push({event,course,time,date:dateStr,stroke});}renderTimes();additions.unshift({type:'time',label:`${event} ${course}`,time,date:dateStr,best:isBest});renderAdditions();showMsg('add-time-msg',isBest?'New best time saved!':'Time saved.',isBest);}
+function addMeet(){const name=document.getElementById('meet-name').value.trim(),date=document.getElementById('meet-date').value.trim(),loc=document.getElementById('meet-loc').value.trim();if(!name){showMsg('add-meet-msg','Enter a meet name.',false);return;}const rows=document.getElementById('event-rows').querySelectorAll('.er');const events=[];rows.forEach(r=>{const time=r.querySelector('.er-time').value.trim();if(!time)return;events.push({event:r.querySelector('.er-dist').value+' '+r.querySelector('.er-str').value,time,imp:r.querySelector('.er-imp').value||'-',place:r.querySelector('.er-place').value||'-'});});meets.unshift({name,date,location:loc,events});renderMeets();additions.unshift({type:'meet',label:name,date,events:events.length});renderAdditions();showMsg('add-meet-msg','Meet saved!',true);}
+function renderAdditions(){const w=document.getElementById('additions-wrap'),l=document.getElementById('additions-list');if(!additions.length){w.style.display='none';return;}w.style.display='block';l.innerHTML=additions.map(a=>`<div style="background:var(--c1);border:1px solid var(--border);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--t3)">${a.type}</span><span style="font-weight:600;flex:1">${a.label}</span>${a.best?'<span style="background:var(--g2);color:var(--g);font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;text-transform:uppercase">New Best</span>':''}${a.date?`<span style="color:var(--t3);font-size:12px">${a.date}</span>`:''}</div>`).join('');}
+function showMsg(id,msg,ok){const el=document.getElementById(id);if(!el)return;el.textContent=msg;el.style.color=ok?'var(--g)':'var(--r)';setTimeout(()=>el.textContent='',4000);}
+
+function openSettings(){document.getElementById('sov').classList.add('open');}
+function closeSettings(){document.getElementById('sov').classList.remove('open');}
+const THEMES={default:{bg:'#0a0a0a',c1:'#111',c2:'#1a1a1a',c3:'#222',border:'rgba(255,255,255,0.08)',a:'#e8ff47',a2:'rgba(232,255,71,0.12)',a3:'rgba(232,255,71,0.06)',g:'#39ff90',g2:'rgba(57,255,144,0.1)',r:'#ff4d4d',r2:'rgba(255,77,77,0.1)',gold:'#ffc542',t:'#f5f5f5',t2:'#888',t3:'#444'},navy:{bg:'#f0f4ff',c1:'#fff',c2:'#f0f4ff',c3:'#e4eaf8',border:'rgba(0,0,0,0.08)',a:'#2563eb',a2:'rgba(37,99,235,0.1)',a3:'rgba(37,99,235,0.05)',g:'#16a34a',g2:'#dcfce7',r:'#dc2626',r2:'#fee2e2',gold:'#d97706',t:'#0f172a',t2:'#334155',t3:'#94a3b8'},teal:{bg:'#f0fdfa',c1:'#fff',c2:'#f0fdfa',c3:'#ccfbf1',border:'rgba(0,0,0,0.08)',a:'#0d9488',a2:'rgba(13,148,136,0.1)',a3:'rgba(13,148,136,0.05)',g:'#16a34a',g2:'#dcfce7',r:'#dc2626',r2:'#fee2e2',gold:'#d97706',t:'#042f2e',t2:'#134e4a',t3:'#5eada8'},purple:{bg:'#0d0b18',c1:'#130f22',c2:'#1b1730',c3:'#231f3e',border:'rgba(255,255,255,0.07)',a:'#c084fc',a2:'rgba(192,132,252,0.12)',a3:'rgba(192,132,252,0.06)',g:'#4ade80',g2:'rgba(74,222,128,0.1)',r:'#f87171',r2:'rgba(248,113,113,0.1)',gold:'#fbbf24',t:'#f5f3ff',t2:'#a09abf',t3:'#5b5278'},red:{bg:'#0f0808',c1:'#180e0e',c2:'#221414',c3:'#2c1a1a',border:'rgba(255,255,255,0.07)',a:'#ff6b6b',a2:'rgba(255,107,107,0.12)',a3:'rgba(255,107,107,0.06)',g:'#4ade80',g2:'rgba(74,222,128,0.1)',r:'#ff4d4d',r2:'rgba(255,77,77,0.12)',gold:'#fbbf24',t:'#fff1f1',t2:'#c08080',t3:'#6b3f3f'}};
+function setTheme(name,btn){document.querySelectorAll('.tsw').forEach(b=>b.classList.remove('active'));btn.classList.add('active');const t=THEMES[name]||THEMES.default;const r=document.documentElement;Object.entries({'--bg':t.bg,'--c1':t.c1,'--c2':t.c2,'--c3':t.c3,'--border':t.border,'--a':t.a,'--a2':t.a2,'--a3':t.a3,'--g':t.g,'--g2':t.g2,'--r':t.r,'--r2':t.r2,'--gold':t.gold,'--t':t.t,'--t2':t.t2,'--t3':t.t3}).forEach(([k,v])=>r.style.setProperty(k,v));setTimeout(renderChart,50);}
+function applyName(){const n=document.getElementById('sname').value.trim()||'Luke';document.getElementById('hero-name').innerHTML=n.toUpperCase()+"'S<br><span>SWIM DATA</span>";}
+function applySeason(){const s=document.getElementById('sseason').value.trim();if(s)document.getElementById('hero-sub').textContent=s+' · Pembroke Pines, FL · TYR Stingrays';}
+function setFS(sz,btn){document.querySelectorAll('.fs-pill').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.body.dataset.fontsize=sz;}
+
+async function autoSync(){try{const p=await fetch(`${SRV}/ping`,{signal:AbortSignal.timeout(2500)});const pd=await p.json();if(!pd.ok)return;showToast('Syncing with SwimCloud...');const r=await fetch(`${SRV}/sync?id=3380621`);const d=await r.json();if(d.error)return;let nb=0;(d.best_times||[]).forEach(t=>{const ex=allTimes.find(x=>x.event===t.event&&x.course===t.course);if(!ex||t2s(t.time)<t2s(ex.time)){if(ex){ex.time=t.time;ex.date=t.date;}else allTimes.push(t);nb++;}});(d.meets||[]).forEach(m=>{if(!meets.find(x=>x.name===m.name))meets.unshift(m);});renderTimes();renderMeets();showToast(nb>0?`Synced - ${nb} new best${nb!==1?'s':''}`:' Times up to date');}catch{}}
+function showToast(msg){const t=document.getElementById('toast');t.innerHTML=`<span style="width:6px;height:6px;border-radius:50%;background:var(--g);flex-shrink:0"></span>${msg}`;t.style.opacity='1';clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity='0',3500);}
+
+
+
+renderTimes();renderMeets();addEventRow();setTimeout(autoSync,900);
+// ── STANDARDS DATA ──
+// Format: { event, scy, lcm, scm } per age group per gender
+const stdsData = {
+  '10u': {
+    boys: [
+      {event:"50 Free",    scy:"32.99", lcm:"36.69", scm:"35.89"},
+      {event:"100 Free",   scy:"1:12.39", lcm:"1:20.69", scm:"1:19.99"},
+      {event:"200 Free",   scy:"2:35.99", lcm:"2:54.19", scm:"2:51.09"},
+      {event:"500/400 Free",scy:"6:41.79", lcm:"6:02.69", scm:"5:54.99"},
+      {event:"50 Back",    scy:"38.39", lcm:"43.79", scm:"42.99"},
+      {event:"100 Back",   scy:"1:24.09", lcm:"1:36.99", scm:"1:32.69"},
+      {event:"50 Breast",  scy:"43.79", lcm:"49.89", scm:"48.89"},
+      {event:"100 Breast", scy:"1:37.99", lcm:"1:49.59", scm:"1:46.49"},
+      {event:"50 Fly",     scy:"37.99", lcm:"41.79", scm:"40.99"},
+      {event:"100 Fly",    scy:"1:27.19", lcm:"1:38.79", scm:"1:36.99"},
+      {event:"100 IM",     scy:"1:24.99", lcm:"XX",      scm:"1:32.09"},
+      {event:"200 IM",     scy:"2:58.99", lcm:"3:21.69", scm:"3:14.09"},
+    ],
+    girls: [
+      {event:"50 Free",    scy:"32.99", lcm:"36.69", scm:"35.89"},
+      {event:"100 Free",   scy:"1:12.39", lcm:"1:20.69", scm:"1:19.99"},
+      {event:"200 Free",   scy:"2:35.99", lcm:"2:54.19", scm:"2:51.09"},
+      {event:"500/400 Free",scy:"6:41.79", lcm:"6:02.69", scm:"5:54.99"},
+      {event:"50 Back",    scy:"38.39", lcm:"43.79", scm:"42.99"},
+      {event:"100 Back",   scy:"1:24.09", lcm:"1:36.99", scm:"1:32.69"},
+      {event:"50 Breast",  scy:"43.79", lcm:"49.89", scm:"48.89"},
+      {event:"100 Breast", scy:"1:37.99", lcm:"1:49.59", scm:"1:46.49"},
+      {event:"50 Fly",     scy:"37.99", lcm:"41.79", scm:"40.99"},
+      {event:"100 Fly",    scy:"1:27.19", lcm:"1:38.79", scm:"1:36.99"},
+      {event:"100 IM",     scy:"1:24.99", lcm:"XX",      scm:"1:32.09"},
+      {event:"200 IM",     scy:"2:58.99", lcm:"3:21.69", scm:"3:14.09"},
+    ]
+  },
+  '11-12': {
+    boys: [
+      {event:"50 Free",    scy:"28.29", lcm:"31.89", scm:"30.99"},
+      {event:"100 Free",   scy:"1:00.99", lcm:"1:08.99", scm:"1:07.99"},
+      {event:"200 Free",   scy:"2:14.69", lcm:"2:27.99", scm:"2:26.19"},
+      {event:"500/400 Free",scy:"5:57.09", lcm:"5:13.99", scm:"5:07.89"},
+      {event:"1000/800 Free",scy:"12:19.99", lcm:"11:07.99", scm:"10:49.39"},
+      {event:"50 Back",    scy:"33.49", lcm:"37.49", scm:"36.79"},
+      {event:"100 Back",   scy:"1:11.89", lcm:"1:21.49", scm:"1:19.99"},
+      {event:"200 Back",   scy:"**",    lcm:"**",    scm:"**"},
+      {event:"50 Breast",  scy:"38.09", lcm:"42.89", scm:"42.09"},
+      {event:"100 Breast", scy:"1:22.09", lcm:"1:33.49", scm:"1:29.19"},
+      {event:"200 Breast", scy:"**",    lcm:"**",    scm:"**"},
+      {event:"50 Fly",     scy:"31.99", lcm:"35.09", scm:"34.39"},
+      {event:"100 Fly",    scy:"1:11.69", lcm:"1:20.99", scm:"1:19.09"},
+      {event:"200 Fly",    scy:"**",    lcm:"**",    scm:"**"},
+      {event:"100 IM",     scy:"1:11.49", lcm:"XX",    scm:"1:19.49"},
+      {event:"200 IM",     scy:"2:34.69", lcm:"2:54.29", scm:"2:51.09"},
+    ],
+    girls: [
+      {event:"50 Free",    scy:"28.19", lcm:"31.59", scm:"30.69"},
+      {event:"100 Free",   scy:"1:00.99", lcm:"1:08.89", scm:"1:06.59"},
+      {event:"200 Free",   scy:"2:12.99", lcm:"2:28.39", scm:"2:25.39"},
+      {event:"500/400 Free",scy:"5:50.19", lcm:"5:09.99", scm:"5:03.09"},
+      {event:"1000/800 Free",scy:"12:06.99", lcm:"10:56.99", scm:"10:39.49"},
+      {event:"50 Back",    scy:"32.99", lcm:"37.29", scm:"36.59"},
+      {event:"100 Back",   scy:"1:10.79", lcm:"1:21.09", scm:"1:19.09"},
+      {event:"200 Back",   scy:"**",    lcm:"**",    scm:"**"},
+      {event:"50 Breast",  scy:"37.19", lcm:"42.09", scm:"41.39"},
+      {event:"100 Breast", scy:"1:20.79", lcm:"1:32.19", scm:"1:30.29"},
+      {event:"200 Breast", scy:"**",    lcm:"**",    scm:"**"},
+      {event:"50 Fly",     scy:"31.09", lcm:"34.29", scm:"34.09"},
+      {event:"100 Fly",    scy:"1:10.99", lcm:"1:18.99", scm:"1:18.19"},
+      {event:"200 Fly",    scy:"**",    lcm:"**",    scm:"**"},
+      {event:"100 IM",     scy:"1:10.99", lcm:"XX",    scm:"1:18.99"},
+      {event:"200 IM",     scy:"2:32.99", lcm:"2:52.69", scm:"2:49.19"},
+    ]
+  },
+  '13-14': {
+    boys: [
+      {event:"50 Free",    scy:"24.39", lcm:"28.29", scm:"27.69"},
+      {event:"100 Free",   scy:"54.09", lcm:"1:01.69", scm:"1:00.79"},
+      {event:"200 Free",   scy:"1:57.59", lcm:"2:13.79", scm:"2:11.49"},
+      {event:"500/400 Free",scy:"5:14.29", lcm:"4:41.19", scm:"4:36.69"},
+      {event:"1000/800 Free #",scy:"10:59.99", lcm:"9:59.99", scm:"9:40.59"},
+      {event:"1650/1500 Free #",scy:"18:29.99", lcm:"19:05.89", scm:"18:30.89"},
+      {event:"50 Back",    scy:"28.59", lcm:"31.99", scm:"31.29"},
+      {event:"100 Back",   scy:"1:01.99", lcm:"1:10.99", scm:"1:09.49"},
+      {event:"200 Back",   scy:"2:16.99", lcm:"2:35.99", scm:"2:32.59"},
+      {event:"50 Breast",  scy:"31.19", lcm:"34.79", scm:"34.09"},
+      {event:"100 Breast", scy:"1:12.09", lcm:"1:21.29", scm:"1:19.89"},
+      {event:"200 Breast", scy:"2:35.29", lcm:"2:58.49", scm:"2:53.69"},
+      {event:"50 Fly",     scy:"26.09", lcm:"29.49", scm:"28.79"},
+      {event:"100 Fly",    scy:"1:00.99", lcm:"1:08.29", scm:"1:06.19"},
+      {event:"200 Fly",    scy:"2:20.29", lcm:"2:39.99", scm:"2:36.49"},
+      {event:"200 IM",     scy:"2:15.99", lcm:"2:36.99", scm:"2:29.99"},
+      {event:"400 IM",     scy:"4:51.99", lcm:"5:31.99", scm:"5:21.59"},
+    ],
+    girls: [
+      {event:"50 Free",    scy:"25.49", lcm:"29.09", scm:"28.49"},
+      {event:"100 Free",   scy:"56.79", lcm:"1:03.79", scm:"1:03.09"},
+      {event:"200 Free",   scy:"2:02.39", lcm:"2:18.39", scm:"2:16.49"},
+      {event:"500/400 Free",scy:"5:28.29", lcm:"4:51.29", scm:"4:46.09"},
+      {event:"1000/800 Free #",scy:"11:20.99", lcm:"10:10.49", scm:"9:55.09"},
+      {event:"1650/1500 Free #",scy:"18:59.99", lcm:"19:39.99", scm:"19:02.69"},
+      {event:"50 Back",    scy:"29.99", lcm:"33.89", scm:"33.09"},
+      {event:"100 Back",   scy:"1:04.39", lcm:"1:13.59", scm:"1:11.19"},
+      {event:"200 Back",   scy:"2:18.79", lcm:"2:38.49", scm:"2:34.79"},
+      {event:"50 Breast",  scy:"33.39", lcm:"37.19", scm:"36.49"},
+      {event:"100 Breast", scy:"1:14.19", lcm:"1:25.49", scm:"1:23.19"},
+      {event:"200 Breast", scy:"2:40.99", lcm:"3:02.99", scm:"2:59.29"},
+      {event:"50 Fly",     scy:"28.09", lcm:"31.49", scm:"30.79"},
+      {event:"100 Fly",    scy:"1:03.29", lcm:"1:11.59", scm:"1:10.29"},
+      {event:"200 Fly",    scy:"2:23.39", lcm:"2:44.89", scm:"2:40.39"},
+      {event:"200 IM",     scy:"2:20.19", lcm:"2:38.99", scm:"2:33.29"},
+      {event:"400 IM",     scy:"4:58.69", lcm:"5:38.99", scm:"5:29.09"},
+    ]
+  }
+};
+
+let currentStdAge = '11-12';
+let currentStdGender = 'boys';
+
+function filterStds(age, btn) {
+  document.querySelectorAll('#sec-standards .sfb:not(#std-gender-btn)').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentStdAge = age;
+  renderStandards();
+}
+
+function toggleGender(btn) {
+  currentStdGender = currentStdGender === 'boys' ? 'girls' : 'boys';
+  btn.textContent = currentStdGender === 'boys' ? 'Boys' : 'Girls';
+  renderStandards();
+}
+
+function renderStandards() {
+  const data = stdsData[currentStdAge]?.[currentStdGender] || [];
+  const tbody = document.getElementById('std-body');
+
+  tbody.innerHTML = data.map(row => {
+    // Try to match to Luke's best times
+    // Map standard event names to allTimes event names
+    const eventMap = {
+      '50 Free': '50 Free', '100 Free': '100 Free', '200 Free': '200 Free',
+      '500/400 Free': '500 Free', '1000/800 Free': '500 Free',
+      '1000/800 Free #': '500 Free', '1650/1500 Free #': '500 Free',
+      '50 Back': '50 Back', '100 Back': '100 Back', '200 Back': '200 Back',
+      '50 Breast': '50 Breast', '100 Breast': '100 Breast', '200 Breast': '200 Breast',
+      '50 Fly': '50 Fly', '100 Fly': '100 Fly', '200 Fly': '200 Fly',
+      '100 IM': '100 IM', '200 IM': '200 IM', '400 IM': '200 IM',
+    };
+    const mappedEvent = eventMap[row.event] || row.event;
+    const scyStd = row.scy;
+    const myBestSCY = allTimes.find(t => t.event === mappedEvent && t.course === 'SCY');
+
+    let status = '', statusStyle = '';
+    if (scyStd && scyStd !== '**' && scyStd !== 'XX' && myBestSCY) {
+      const stdSecs = t2s(scyStd);
+      const mySecs = t2s(myBestSCY.time);
+      if (mySecs !== null && stdSecs !== null) {
+        if (mySecs <= stdSecs) {
+          status = 'CUT';
+          statusStyle = 'background:var(--g2);color:var(--g);font-weight:700;padding:3px 10px;border-radius:20px;font-size:11px;';
+        } else {
+          const diff = (mySecs - stdSecs).toFixed(2);
+          status = '-' + diff + 's needed';
+          statusStyle = 'color:var(--t3);font-size:12px;';
+        }
+      }
+    } else if (scyStd === '**') {
+      status = '** req 100';
+      statusStyle = 'color:var(--t3);font-size:11px;';
+    }
+
+    const myTimeDisplay = myBestSCY
+      ? `<span style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--a)">${myBestSCY.time}</span>`
+      : '<span style="color:var(--t3)">—</span>';
+
+    return `<tr onmouseover="this.style.background='var(--c2)'" onmouseout="this.style.background=''">
+      <td style="padding:12px 20px;font-weight:600;font-size:13px">${row.event}</td>
+      <td style="padding:12px 20px;font-family:'JetBrains Mono',monospace;font-size:13px">${row.scy}</td>
+      <td style="padding:12px 20px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--t2)">${row.lcm}</td>
+      <td style="padding:12px 20px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--t2)">${row.scm}</td>
+      <td style="padding:12px 20px">${myTimeDisplay}</td>
+      <td style="padding:12px 20px"><span style="${statusStyle}">${status}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+</script>
+</body>
+</html>
